@@ -1,0 +1,9 @@
+google-adk[eval]==1.2.0
+mcp==1.9.2
+Deprecated==1.2.18
+pytest
+pytest-cov
+pytest-asyncio
+tabulate
+python-dotenv
+google-cloud-aiplatform[evaluation]

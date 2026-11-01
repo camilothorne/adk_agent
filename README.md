@@ -50,7 +50,7 @@ in the deployment workflow.
 
 ```bash
 echo -e "GOOGLE_GENAI_USE_VERTEXAI=TRUE\nGOOGLE_CLOUD_PROJECT=<PROJECT_ID>\nGOOGLE_CLOUD_LOCATION=<GEMINI_REGION>" >> query_companion/.env
-uvicorn query_companion.server:app --host 127.0.0.1 --port 8000 --reload
+uvicorn scripts.server:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 ## Importing tools from MCP servers

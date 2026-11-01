@@ -1,0 +1,401 @@
+{
+  "eval_set_id": "evalsetd9acd2",
+  "name": "evalsetd9acd2",
+  "description": null,
+  "eval_cases": [
+    {
+      "eval_id": "casee5f04d",
+      "conversation": [
+        {
+          "invocation_id": "e-c192c97e-b9ea-49ae-9d2a-534d3c3c9cf4",
+          "user_content": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "What the latest ArXiv papers about language modeling?",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "No papers were found on arXiv for the topic \"language modeling\" submitted during the current UTC week.",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "adk-b3e4af9b-1d5e-407b-9b9b-fd30c7fd110f",
+                "args": {
+                  "topic": "language modeling"
+                },
+                "name": "query_arxiv",
+                "partial_args": null,
+                "will_continue": null
+              }
+            ],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1791888161.882826
+        },
+        {
+          "invocation_id": "e-7f29d88a-23c8-4bd2-b1ff-e497fee58f38",
+          "user_content": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "OK, so now:\n- query arXiv for papers on machine learning\n- query DBLP too\n- retrieve a definition from DBpedia if available",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "I can do that. What topic would you like me to query DBLP for? And what definition are you looking for from DBpedia?",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1791888236.851504
+        },
+        {
+          "invocation_id": "e-63089534-b7be-4365-b3a6-e7e1c5cd60a2",
+          "user_content": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "machine learning",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Here's what I found:\n\n**arXiv:**\nThere were no papers on \"machine learning\" submitted to arXiv during the current UTC week.\n\n**DBLP:**\nHere are some of the most cited papers on \"machine learning\" from DBLP:\n\n*   Andrew P. Bradley: The use of the area under the ROC curve in the evaluation of machine learning algorithms. (1997) - Cited by 5262\n*   Cynthia Rudin: Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead. (2019) - Cited by 5185\n*   Fabrizio Sebastiani: Machine learning in automated text categorization. (2002) - Cited by 4937\n*   Qiang Yang et al.: Federated Machine Learning: Concept and Applications. (2019) - Cited by 3994\n*   Thomas G. Dietterich: Ensemble Methods in Machine Learning. (2000) - Cited by 3939\n*   Bo Pang et al.: Thumbs up? Sentiment Classification using Machine Learning Techniques. (2002) - Cited by 3879\n*   Léon Bottou: Large-Scale Machine Learning with Stochastic Gradient Descent. (2010) - Cited by 3307\n*   Li Deng: The MNIST Database of Handwritten Digit Images for Machine Learning Research [Best of the Web]. (2012) - Cited by 3256\n*   Iqbal H. Sarker: Machine Learning: Algorithms, Real-World Applications and Research Directions. (2021) - Cited by 3227\n*   Gustavo E. A. P. A. Batista et al.: A study of the behavior of several methods for balancing machine learning training data. (2004) - Cited by 2955\n\n**DBpedia:**\nThere was an error when trying to retrieve a definition for \"machine learning\" from DBpedia.",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "adk-0a0d9062-a0cf-4405-aaef-37649949ceb6",
+                "args": {
+                  "topic": "machine learning"
+                },
+                "name": "query_arxiv",
+                "partial_args": null,
+                "will_continue": null
+              },
+              {
+                "id": "adk-0ad497f5-5820-49d7-83e6-79cd9b74ecff",
+                "args": {
+                  "topic": "machine learning"
+                },
+                "name": "query_dblp_topic",
+                "partial_args": null,
+                "will_continue": null
+              },
+              {
+                "id": "adk-ad1ef38f-23f5-4538-b505-5285da9ccc98",
+                "args": {
+                  "query": "machine learning"
+                },
+                "name": "query_dbpedia",
+                "partial_args": null,
+                "will_continue": null
+              }
+            ],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1791888266.592529
+        },
+        {
+          "invocation_id": "e-99d2bfa4-0795-4b6b-9bd1-b15202702448",
+          "user_content": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Can you list the tools you can use?",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "I can use the following tools: `query_arxiv`, `query_dblp_topic`, and `query_dbpedia`.",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "adk-a59cd660-489f-412c-bce5-99bc49f6620f",
+                "args": {},
+                "name": "list_available_tools",
+                "partial_args": null,
+                "will_continue": null
+              }
+            ],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1791888368.451132
+        },
+        {
+          "invocation_id": "e-9866425b-9efc-4d57-aa31-8fb4668c98e0",
+          "user_content": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "What was the error from DBpedia?",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "The error from DBpedia was \"Error executing tool query_dbpedia\". This indicates that the tool encountered an issue while trying to perform the query, but it doesn't provide more specific details about the nature of the error.",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1791888388.711827
+        },
+        {
+          "invocation_id": "e-b19292c7-3094-4c93-ae63-3c93de2b1f0b",
+          "user_content": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Why was there no arXiv hit?",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "The `query_arxiv` tool searches for papers submitted during the *current UTC week*. The previous queries for both \"language modeling\" and \"machine learning\" returned zero results, which means there were no papers matching those topics submitted to arXiv within the current UTC week at the time the query was made.",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1791888413.777525
+        }
+      ],
+      "session_input": {
+        "app_name": "query_companion",
+        "user_id": "user",
+        "state": {}
+      },
+      "creation_timestamp": 1791888445.313954
+    }
+  ],
+  "creation_timestamp": 1791888436.9593139
+}
