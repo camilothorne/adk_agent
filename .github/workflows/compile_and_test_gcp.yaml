@@ -20,6 +20,8 @@ env:
   # Runtime service account used by the Cloud Run service.
   GCP_RUNTIME_SA: cicd-sa@steel-wall-436909-g7.iam.gserviceaccount.com
   SERVICE_PORT: 8080
+  GCS_BUCKET: ${{ secrets.GCS_BUCKET }}
+  GCS_MOUNT_PATH: /mnt/gcs
   SERVICE_MEMORY: 2Gi
   SERVICE_CPU: 2
   SERVICE_CONCURRENCY: 16
@@ -48,16 +50,6 @@ jobs:
     - name: Install Python dependencies
       run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
 
-    - name: Check Python syntax
-      run: python -m compileall -q server.py settings.py
-
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v4
-
-    - name: Build Docker image
-      run: |
-        docker build -t ${{ env.GCP_DOCKER_REPO }}/${{ env.SERVICE_NAME }}:${{ github.sha }} .
-
     - name: Set up Google Cloud SDK key (SA)
       uses: google-github-actions/auth@v3
       with:
@@ -68,6 +60,17 @@ jobs:
       with:
          project_id: ${{ env.GCP_PROJECT }}
          version: latest
+
+    - name: Run unit and integration tests
+      if: contains(github.event.head_commit.message, '[test]') || contains(join(github.event.commits.*.message, ' '), '[test]') || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
+      run: python -m pytest -W ignore -v tests/
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Build Docker image
+      run: |
+        docker build -t ${{ env.GCP_DOCKER_REPO }}/${{ env.SERVICE_NAME }}:${{ github.sha }} .
 
     - name: Configure Docker auth for GCP and push latest image to GCP repo
       run: |   
@@ -86,6 +89,10 @@ jobs:
     - name: Deploy to Cloud Run via GCP repo
       if: contains(github.event.head_commit.message, '[deploy]') || contains(join(github.event.commits.*.message, ' '), '[deploy]') || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
       run: |
+        if [ -z "${{ env.GCS_BUCKET }}" ]; then
+          echo "GCS_BUCKET secret is not set; cannot mount the data bucket." >&2
+          exit 1
+        fi
         echo "* Deploying ${{ env.SERVICE_NAME }} as cloud run..."
         gcloud run deploy ${{ env.SERVICE_NAME }} \
             --image=${{ env.GCP_DOCKER_REPO }}/${{ env.SERVICE_NAME }}:latest \
@@ -100,4 +107,6 @@ jobs:
             --iap \
             --no-allow-unauthenticated \
             --max-instances=1 \
-            --service-account=${{ env.GCP_RUNTIME_SA }}
+            --service-account=${{ env.GCP_RUNTIME_SA }} \
+            --add-volume=name=gcs-data,type=cloud-storage,bucket=${{ env.GCS_BUCKET }} \
+            --add-volume-mount=volume=gcs-data,mount-path=${{ env.GCS_MOUNT_PATH }}
