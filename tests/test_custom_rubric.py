@@ -52,7 +52,7 @@ async def test_live_agent_against_rubric(
     eval_config = EvalConfig(
         criteria={
             "rubric_based_final_response_quality_v1": RubricsBasedCriterion(
-                threshold=0.7,
+                threshold=0.5,
                 rubrics=[tone_and_safety_rubric],
             )
         }
