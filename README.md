@@ -1,30 +1,44 @@
 # Conversational agent
 
-This repo contains a simple LLM-powered conversationla agent built using Google's [Agent Development Kit](https://google.github.io/adk-docs/) (ADK).
+This repository contains an LLM-powered conversational agent built with
+Google's [Agent Development Kit](https://google.github.io/adk-docs/) (ADK).
+The agent uses Vertex AI Gemini and can call tools exposed by MCP servers.
 
-This project was written with Python 3.13.x, and assumes familiarity with `venv`:
+## Local setup
+
+Use Python 3.11 or newer and create a virtual environment:
+
 ```bash
 python -m venv .venv --prompt agents
 source .venv/bin/activate
-pip install -r requirements
+python -m pip install -r requirements.txt
 ```
 
-It is meant to be deployed as a GCP cloud run.
+The project is deployed to Google Cloud Run using the GitHub Actions workflow.
 
 ## GCP authentication
 
-Running this agent on a localhost requires prior authentication to GCP. It also requires activating the VertexAI and Gemini APIs on GCP. On the command line, type:
+For local Vertex AI access, enable the Vertex AI API in your Google Cloud
+project and set up Application Default Credentials (ADC):
 
 ```bash
-gcloud auth login # get a session token
-gcloud auth application-default login # authorize client libraries
+gcloud auth application-default login
 ```
 
-and follow the login instructions. GCP session tokens last for a day (circa 24H). The nice thing is that it authorizes your localhost, provided you add the following global variable to your `.bashrc` file and/or Bash session
+`gcloud auth login` signs in the gcloud CLI; ADC is what the Python client
+libraries use. Set the project, region, and Vertex AI backend in the agent
+environment file:
 
-```bash
-export GOOGLE_APPLICATION_CREDENTIALS=<path/to/.config_dir>/.config/gcloud/application_default_credentials.json
+```dotenv
+GOOGLE_GENAI_USE_VERTEXAI=TRUE
+GOOGLE_CLOUD_PROJECT=<PROJECT_ID>
+GOOGLE_CLOUD_LOCATION=<GEMINI_REGION>
+# Optional; defaults to the model configured in utils/settings.py.
+GEMINI_MODEL=<MODEL_NAME>
 ```
+
+Save this as `query_companion/.env` for local agent runs. Do not commit
+credentials or local environment files.
 
 ## Configure browser access with IAP
 
@@ -39,19 +53,23 @@ Run the helper after creating the OAuth client:
 python3 scripts/configure_iap_oauth.py --project <PROJECT_ID>
 ```
 
-It enables the IAP API and applies the client ID and secret as project-level IAP
-settings. The secret is prompted without echo and only written temporarily to a
-private temporary file; it is not saved in the repository. Then enable IAP for the
-Cloud Run service in the Console and grant only selected users or groups the
-**IAP-secured Web App User** role in the service's IAP access policy. Keep `--iap`
-in the deployment workflow.
+The helper enables the IAP API and applies the client ID and secret as
+project-level IAP settings. The secret is prompted without echo and only written
+temporarily to a private temporary file; it is not saved in the repository. The
+deployment workflow enables IAP for the Cloud Run service. Grant only selected
+users or groups the **IAP-secured Web App User** role in the service's IAP access
+policy.
 
 ## Running the agent in debug mode
 
+Create `query_companion/.env` with the Vertex AI settings shown above, then run:
+
 ```bash
-echo -e "GOOGLE_GENAI_USE_VERTEXAI=TRUE\nGOOGLE_CLOUD_PROJECT=<PROJECT_ID>\nGOOGLE_CLOUD_LOCATION=<GEMINI_REGION>" >> query_companion/.env
 uvicorn scripts.server:app --host 127.0.0.1 --port 8000 --reload
 ```
+
+The container deployment runs `adk web` directly; `scripts/server.py` is the
+local Uvicorn entry point.
 
 ## Importing tools from MCP servers
 
@@ -71,21 +89,60 @@ MCP_SERVERS='[{"transport":"stdio","command":"uvx","args":["your-mcp-server"]}]'
 
 Entries may also include `headers` for HTTP/SSE authentication and `tool_filter` to expose only selected tool names. The local server executable must be installed and available to the process running `adk web`.
 
-## Run unit tests
+## Persistent state and deployment
 
-Unit tests ensure agent's basic abilities, in particular enforce that answers are on topic, even if not perfect. We test on 10 examples and 2 criteria:
+The Docker image sets `DATA_PATH` to `query_companion/.adk`. In Cloud Run, the
+GitHub Actions workflow mounts the configured GCS bucket at `/mnt/gcs`, and the
+container links the ADK state directory to `/mnt/gcs/adk-state` so state can
+persist across instances. Configure the `GCS_BUCKET` GitHub Actions secret and
+grant the Cloud Run runtime service account access to that bucket.
 
-* `response_match_score`. This criterion measures  **[ROUGE-1](https://en.wikipedia.org/wiki/ROUGE_(metric))** (unigram overlap) between the agent's responses and reference expected responses.
-    The test succeeds if ROUGE-1 is equal or greater than 0.2.
-* `response_evaluation_score`. This criterion measures Google's **[pointwise coherence metric](https://cloud.google.com/vertex-ai/generative-ai/docs/models/metrics-templates#pointwise_coherence)**, an LLM-based ordinal score ranging from 0 to 5, that assesses the logical cohesion of an agent responses. We define success as scoring at least 2.
+The workflow builds and pushes the image on pushes to `master`. Tests run for
+commits marked `[test]` and for merged pull requests. Deployment runs for commits
+marked `[deploy]` and for merged pull requests. Configure the required
+`GCP_SA_KEY` and `GCS_BUCKET` GitHub Actions secrets.
 
-We follow ADK's testing practices for `pytest`, using as test set dataset `evalset.test.json`, and as configuration file: `test_config.json`. The tests are located under `tests`. In order for them to work, you'll need to create another `.env` file in the testing directory:
+## Running tests
+
+Install the requirements, set up ADC as described above, and create
+`tests/.env` with the project settings used by the tests:
+
 ```bash
-cd tests
-echo -e "GOOGLE_GENAI_USE_VERTEXAI=TRUE\nGOOGLE_CLOUD_PROJECT=<PROJECT_ID>\nGOOGLE_CLOUD_LOCATION=<GEMINI_REGION>" >> .env
+cat > tests/.env <<'EOF'
+GOOGLE_GENAI_USE_VERTEXAI=TRUE
+GOOGLE_CLOUD_PROJECT=<PROJECT_ID>
+GOOGLE_CLOUD_LOCATION=<GEMINI_REGION>
+EOF
 ```
-Once this done, you can run the tests by typing from within the root directory of the project:
+
+Run the test suite from the repository root:
+
 ```bash
-cd ..
-pytest -v tests
+pytest -v -s tests
 ```
+
+`-s` displays ADK's evaluation summaries and scores in the terminal. Add
+`-W ignore` to suppress Python warnings, as the CI workflow does:
+
+```bash
+pytest -W ignore -v -s tests
+```
+
+The suite includes:
+
+* `test_conf.py`, which checks that the Google Cloud project and location are
+  set.
+* `test_query_companion.py`, which evaluates `evalset.test.json` using the
+  criteria in `test_config.json` (response match, tool trajectory, and safety).
+* `test_custom_rubric.py` and `test_healthbench.py`, which run rubric-based
+  evaluations.
+
+The evaluation tests make live agent and judge model calls and the agent may
+call its configured MCP server. They require working Vertex AI credentials and
+network access. `test_conf.py` loads `tests/.env` when running the full suite;
+if running an evaluation test by itself, export the project settings in your
+shell or otherwise ensure they are set in its process environment.
+
+ADK rubric verdicts are binary (`yes`/`no`), and the rubric metric is the
+fraction of criteria passed; the 1-to-10 scoring anchors in the Healthbench
+rubrics guide the judge but are not the reported metric scale.
