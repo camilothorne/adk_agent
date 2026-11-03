@@ -1,26 +1,47 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 MOUNT_POINT="/mnt/gcs"
+STATE_DIR="$MOUNT_POINT/adk-state"
+ADK_DIR="/app/query_companion/.adk"
 
 echo "Waiting for GCS Fuse mount at $MOUNT_POINT..."
 
-# wait until it becomes a mount point or until we can list it without error
-for i in {1..30}; do
-    if mountpoint -q "$MOUNT_POINT"; then
+is_mounted() {
+    grep -Fq " $MOUNT_POINT " /proc/self/mounts
+}
+
+# Wait for the Cloud Run volume mount, not merely the underlying directory.
+for ((i = 1; i <= 30; i++)); do
+    if is_mounted; then
         echo "GCS Fuse mount is ready."
         break
     fi
 
-    # alternatively test directory access:
-    if ls "$MOUNT_POINT" >/dev/null 2>&1; then
-        echo "GCS Fuse mount is accessible."
-        break
+    if ((i < 30)); then
+        echo "Still waiting... ($i)"
+        sleep 1
     fi
-
-    echo "Still waiting... ($i)"
-    sleep 1
 done
 
-# Run the original CMD
+if ! is_mounted; then
+    echo "GCS Fuse volume is not mounted at $MOUNT_POINT; refusing to start without persistent storage." >&2
+    exit 1
+fi
+
+mkdir -p "$STATE_DIR"
+
+if [[ -L "$ADK_DIR" ]]; then
+    if [[ "$(readlink "$ADK_DIR")" != "$STATE_DIR" ]]; then
+        echo "$ADK_DIR is a symlink to an unexpected location." >&2
+        exit 1
+    fi
+elif [[ -e "$ADK_DIR" ]]; then
+    echo "$ADK_DIR already exists and is not the expected symlink." >&2
+    exit 1
+else
+    ln -s "$STATE_DIR" "$ADK_DIR"
+fi
+
+echo "ADK state directory linked to $STATE_DIR."
 exec "$@"

@@ -91,11 +91,21 @@ Entries may also include `headers` for HTTP/SSE authentication and `tool_filter`
 
 ## Persistent state and deployment
 
-The Docker image sets `DATA_PATH` to `query_companion/.adk`. In Cloud Run, the
+ADK normally uses in-memory sessions on Cloud Run. The Docker image sets
+`ADK_FORCE_LOCAL_STORAGE=1` to enable ADK's local SQLite session service. The
 GitHub Actions workflow mounts the configured GCS bucket at `/mnt/gcs`, and the
-container links the ADK state directory to `/mnt/gcs/adk-state` so state can
-persist across instances. Configure the `GCS_BUCKET` GitHub Actions secret and
-grant the Cloud Run runtime service account access to that bucket.
+entrypoint links the agent's `.adk` directory to `/mnt/gcs/adk-state` after the
+mount is ready. The image excludes local `.adk` state so it cannot shadow the
+runtime link. The container refuses to start if the mount is missing. Configure
+the `GCS_BUCKET` GitHub Actions secret and grant the Cloud Run runtime service
+account access to that bucket.
+
+ADK's local session store is SQLite (`session.db`), not MySQL. SQLite expects
+filesystem locking and write behavior that an object-store mount may not fully
+provide. Storing a live SQLite database on GCS FUSE can risk database
+corruption; use a database service such as Cloud SQL for reliable production
+session storage, especially if serving concurrent requests or multiple
+instances.
 
 The workflow builds and pushes the image on pushes to `master`. Tests run for
 commits marked `[test]` and for merged pull requests. Deployment runs for commits

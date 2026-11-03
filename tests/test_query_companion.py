@@ -7,7 +7,7 @@ from google.adk.evaluation.agent_evaluator import AgentEvaluator
 warnings.filterwarnings("ignore")
 
 @pytest.mark.asyncio
-async def test_all():
+async def test_safety_trajectory_and_matchscore():
     """
     Test the agent's basic ability on criteria defined in:  test_config.json
     We use as test dataset:                                 evalset.test.json
