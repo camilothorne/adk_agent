@@ -112,6 +112,41 @@ commits marked `[test]` and for merged pull requests. Deployment runs for commit
 marked `[deploy]` and for merged pull requests. Configure the required
 `GCP_SA_KEY` and `GCS_BUCKET` GitHub Actions secrets.
 
+## OpenSearch on Cloud Run
+
+The RAG agent queries an OpenSearch instance deployed as a Cloud Run service.
+The workflow sets `OS_HOST` (the service URL) and `INDEX_NAME` on the agent's
+service through `--set-env-vars`. Edit these in the `env` block of
+`.github/workflows/compile_and_test_gcp.yaml` if the instance or index changes.
+
+The OpenSearch service requires IAM, so every request must carry a Google-signed
+ID token. `rag_companion/tools.py` adds one automatically for any non-local
+`OS_HOST`, using the Cloud Run runtime service account. For this to work:
+
+- Grant the runtime service account `cicd-sa@<PROJECT_ID>.iam.gserviceaccount.com`
+  the `roles/run.invoker` role on the OpenSearch service:
+
+  ```bash
+  gcloud run services add-iam-policy-binding opensearch-service \
+    --region=us-central1 --project=<PROJECT_ID> \
+    --member="serviceAccount:cicd-sa@<PROJECT_ID>.iam.gserviceaccount.com" \
+    --role="roles/run.invoker"
+  ```
+
+- Local development uses `localhost:9200` by default and sends no token. To query
+  the remote instance from your machine, set `OS_HOST` to its URL and provide a
+  token with `OS_ID_TOKEN`. Your user token is accepted only if your account has
+  `roles/run.invoker`:
+
+  ```bash
+  export OS_HOST=https://opensearch-service-1098449730426.us-central1.run.app
+  export OS_ID_TOKEN=$(gcloud auth print-identity-token)
+  ```
+
+Requests to a remote host fail if no token can be obtained, rather than being
+sent unauthenticated. Token retrieval uses the `google-auth` package listed in
+`requirements.txt`.
+
 ## Running tests
 
 Install the requirements, set up ADC as described above, and create
@@ -129,6 +164,14 @@ Run the test suite from the repository root:
 
 ```bash
 pytest -v -s tests
+```
+
+Tests are marked `unit` (no external services) or `integration` (they call
+Gemini, the MCP server, or Langfuse). Select one group with `-m`:
+
+```bash
+pytest -m unit
+pytest -m integration
 ```
 
 `-s` displays ADK's evaluation summaries and scores in the terminal. Add

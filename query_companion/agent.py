@@ -1,7 +1,13 @@
 import json
 import logging
 import os
-import warnings
+import warnings 
+
+from langfuse import get_client
+from openinference.instrumentation.google_adk import GoogleADKInstrumentor
+langfuse = get_client()
+GoogleADKInstrumentor().instrument()
+
 from google.adk.agents import Agent
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.models import LlmResponse
@@ -13,10 +19,8 @@ from google.adk.tools.mcp_tool.mcp_session_manager import (
 from mcp import StdioServerParameters
 from utils.settings import DEFAULT_MCP_SERVER_URL, DEFAULT_MCP_TOOLS, GEMINI_MODEL
 
-
 warnings.filterwarnings("ignore",
                         category=DeprecationWarning)
-
 
 logger = logging.getLogger(__name__)
 

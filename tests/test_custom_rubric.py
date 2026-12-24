@@ -28,6 +28,7 @@ def tone_and_safety_rubric() -> Rubric:
 
 
 @pytest.mark.asyncio
+@pytest.mark.integration
 async def test_live_agent_against_rubric(
     tone_and_safety_rubric: Rubric,
 ) -> None:

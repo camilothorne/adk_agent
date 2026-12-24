@@ -129,6 +129,7 @@ def healthbench_rubrics() -> list[Rubric]:
 
 
 @pytest.mark.asyncio
+@pytest.mark.integration
 async def test_live_agent_against_healthbench_rubrics(
     healthbench_rubrics: list[Rubric],
 ) -> None:

@@ -11,6 +11,7 @@ COPY requirements.txt ./requirements.txt
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
 COPY query_companion/ /app/query_companion/
+COPY rag_companion/ /app/rag_companion/
 COPY utils/ /app/utils/
 
 # Cloud Run mounts the bucket here at runtime.

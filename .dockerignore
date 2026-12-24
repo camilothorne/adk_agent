@@ -1,6 +1,7 @@
 # Custom - exclude entire data directory since it will be mounted from GCS
 data/
 query_companion/.adk/
+rag_companion/.adk/
 
 # Git
 .git

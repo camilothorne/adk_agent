@@ -3,7 +3,6 @@ set -euo pipefail
 
 MOUNT_POINT="/mnt/gcs"
 STATE_DIR="$MOUNT_POINT/adk-state"
-ADK_DIR="/app/query_companion/.adk"
 
 echo "Waiting for GCS Fuse mount at $MOUNT_POINT..."
 
@@ -31,17 +30,23 @@ fi
 
 mkdir -p "$STATE_DIR"
 
-if [[ -L "$ADK_DIR" ]]; then
-    if [[ "$(readlink "$ADK_DIR")" != "$STATE_DIR" ]]; then
-        echo "$ADK_DIR is a symlink to an unexpected location." >&2
+link_state_dir() {
+    local target_dir="$1"
+    if [[ -L "$target_dir" ]]; then
+        if [[ "$(readlink "$target_dir")" != "$STATE_DIR" ]]; then
+            echo "$target_dir is a symlink to an unexpected location." >&2
+            exit 1
+        fi
+    elif [[ -e "$target_dir" ]]; then
+        echo "$target_dir already exists and is not the expected symlink." >&2
         exit 1
+    else
+        ln -s "$STATE_DIR" "$target_dir"
     fi
-elif [[ -e "$ADK_DIR" ]]; then
-    echo "$ADK_DIR already exists and is not the expected symlink." >&2
-    exit 1
-else
-    ln -s "$STATE_DIR" "$ADK_DIR"
-fi
+    echo "ADK state directory linked: $target_dir -> $STATE_DIR"
+}
 
-echo "ADK state directory linked to $STATE_DIR."
+link_state_dir "/app/query_companion/.adk"
+link_state_dir "/app/rag_companion/.adk"
+
 exec "$@"

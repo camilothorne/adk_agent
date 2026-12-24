@@ -25,6 +25,13 @@ env:
   SERVICE_MEMORY: 2Gi
   SERVICE_CPU: 2
   SERVICE_CONCURRENCY: 16
+  # OpenSearch on Cloud Run (IAM-protected); the RAG tools send an ID token.
+  OS_HOST: https://opensearch-service-1098449730426.us-central1.run.app
+  INDEX_NAME: test-index-new
+  # Environment variables for Langfuse integration
+  LANGFUSE_BASE_URL: https://cloud.langfuse.com
+  LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+  LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
 
 jobs:
   docker-push-and-deploy:
@@ -61,9 +68,13 @@ jobs:
          project_id: ${{ env.GCP_PROJECT }}
          version: latest
 
-    - name: Run unit and integration tests
-      if: contains(github.event.head_commit.message, '[test]') || contains(join(github.event.commits.*.message, ' '), '[test]') || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
-      run: python -m pytest -W ignore -v tests/
+    - name: Run unit tests
+      run: | 
+        python -m pytest -m unit
+
+    - name: Run integration and GenAI tests
+      if: contains(github.event.head_commit.message, '[integration]') || contains(join(github.event.commits.*.message, ' '), '[integration]') || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
+      run: python -m pytest -m integration
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
@@ -109,4 +120,5 @@ jobs:
             --max-instances=1 \
             --service-account=${{ env.GCP_RUNTIME_SA }} \
             --add-volume=name=gcs-data,type=cloud-storage,bucket=${{ env.GCS_BUCKET }} \
-            --add-volume-mount=volume=gcs-data,mount-path=${{ env.GCS_MOUNT_PATH }}
+            --add-volume-mount=volume=gcs-data,mount-path=${{ env.GCS_MOUNT_PATH }} \
+            --update-env-vars=OS_HOST=${{ env.OS_HOST }},INDEX_NAME=${{ env.INDEX_NAME }},LANGFUSE_BASE_URL=${{ env.LANGFUSE_BASE_URL }},LANGFUSE_SECRET_KEY=${{ env.LANGFUSE_SECRET_KEY }},LANGFUSE_PUBLIC_KEY=${{ env.LANGFUSE_PUBLIC_KEY }}

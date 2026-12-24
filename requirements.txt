@@ -3,3 +3,8 @@ pytest-cov
 pytest-asyncio
 python-dotenv
 google-adk[eval,mcp]
+requests
+google-auth
+scikit-learn
+langfuse
+openinference-instrumentation-google-adk
