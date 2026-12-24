@@ -30,6 +30,9 @@ MANIFEST
 scripts/secrets/**
 .vscode/**
 
+# ADK agent session state (SQLite sessions, eval history, cached artifacts)
+**/.adk/
+
 # PyInstaller
 #  Usually these files are written by a python script from a template
 #  before PyInstaller builds the exe, so as to inject date/other infos into it.
