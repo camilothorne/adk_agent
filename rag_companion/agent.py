@@ -11,6 +11,9 @@ from google.adk.agents.callback_context import CallbackContext
 from google.adk.models import LlmResponse
 from google.adk.tools import FunctionTool
 
+from google.adk.apps import App
+from rag_companion.ltl_plugin import LTLPlugin
+
 from rag_companion.tools import (
     #embed_query,
     #get_vectorizer,
@@ -83,4 +86,10 @@ root_agent = Agent(
         FunctionTool(search_opensearch_hybrid),
     ],
     after_model_callback=_log_llm_response,
+)
+
+app = App(
+    name="rag_companion",   # with `adk web`, use the agent's folder name
+    root_agent=root_agent,
+    plugins=[LTLPlugin()],
 )

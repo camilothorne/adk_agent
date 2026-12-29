@@ -5,6 +5,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     GOOGLE_GENAI_USE_VERTEXAI=TRUE \
     ADK_FORCE_LOCAL_STORAGE=1
 
+# MONA is compiled by the CI workflow (see compile_and_test_gcp.yaml) and
+# staged in build/mona/bin, so the image build does not need a compiler.
+COPY build/mona/bin/mona /usr/local/bin/mona
+
 WORKDIR /app
 
 COPY requirements.txt ./requirements.txt

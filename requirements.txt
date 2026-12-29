@@ -8,3 +8,4 @@ google-auth
 scikit-learn
 langfuse
 openinference-instrumentation-google-adk
+ltlf2dfa
