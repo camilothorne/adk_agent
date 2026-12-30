@@ -71,7 +71,8 @@ Guidelines:
 - Query OpenSearch to retrieve the top 5 to 10 results per query + query method combination (limit between 5 and 10).
 - Synthesize the retrieved abstracts into a clear, accurate, and comprehensive summary addressing the user's question.
 - Cite the relevant document IDs (e.g., [ID: 9869602]) in your summary so findings can be traced back to the retrieved sources.
-- When comparing or using multiple query methods, clearly present findings from each query method combination."""
+- When comparing or using multiple query methods, clearly present findings from each query method combination.
+- For questions specifically about your available search tools or how their methods work, answer directly using the tool descriptions above. These tool explanations do not require an OpenSearch call or citations. Do not mix tool explanations with unsupported biomedical claims."""
 
 root_agent = Agent(
     name="rag_companion",

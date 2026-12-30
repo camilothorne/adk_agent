@@ -1,3 +1,16 @@
+FROM python:3.13-slim AS mona-builder
+
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y build-essential bison flex ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fL "https://www.brics.dk/mona/download/mona-1.4-18.tar.gz" -o /tmp/mona.tar.gz \
+    && tar -xzf /tmp/mona.tar.gz -C /tmp \
+    && cd /tmp/mona-1.4 \
+    && ./configure --prefix=/opt/mona \
+    && make -j"$(nproc)" \
+    && make install-strip
+
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -5,9 +18,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     GOOGLE_GENAI_USE_VERTEXAI=TRUE \
     ADK_FORCE_LOCAL_STORAGE=1
 
-# MONA is compiled by the CI workflow (see compile_and_test_gcp.yaml) and
-# staged in build/mona/bin, so the image build does not need a compiler.
-COPY build/mona/bin/mona /usr/local/bin/mona
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y libstdc++6 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=mona-builder /opt/mona/bin/mona /usr/local/bin/mona
+RUN mona -h >/dev/null
 
 WORKDIR /app
 

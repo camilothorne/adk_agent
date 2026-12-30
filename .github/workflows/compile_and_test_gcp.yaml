@@ -49,20 +49,6 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Build MONA from source
-      # MONA is required by ltlf2dfa to compile LTLf formulas into DFAs.
-      # The binary is staged in build/mona/bin for the Docker build to copy.
-      env:
-        MONA_VERSION: "1.4-18"
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y --no-install-recommends build-essential bison flex
-        curl -fL -o mona.tar.gz "http://www.brics.dk/mona/download/mona-${MONA_VERSION}.tar.gz"
-        tar -xzf mona.tar.gz
-        cd "mona-1.4" && ./configure --prefix="$GITHUB_WORKSPACE/build/mona" \
-          && make -j"$(nproc)" && make install-strip
-        "$GITHUB_WORKSPACE/build/mona/bin/mona" -h | head -1
-
     - name: Set up Python
       uses: actions/setup-python@v6
       with:
@@ -70,6 +56,13 @@ jobs:
 
     - name: Install Python dependencies
       run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Build Docker image for tests
+      run: |
+        docker build -t ${{ env.GCP_DOCKER_REPO }}/${{ env.SERVICE_NAME }}:${{ github.sha }} .
 
     - name: Set up Google Cloud SDK key (SA)
       uses: google-github-actions/auth@v3
@@ -84,18 +77,13 @@ jobs:
 
     - name: Run unit tests
       run: | 
-        python -m pytest -m unit
+        docker run --rm --entrypoint python \
+          ${{ env.GCP_DOCKER_REPO }}/${{ env.SERVICE_NAME }}:${{ github.sha }} \
+          -m pytest -m unit
 
     - name: Run integration and GenAI tests
       if: contains(github.event.head_commit.message, '[integration]') || contains(join(github.event.commits.*.message, ' '), '[integration]') || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
       run: python -m pytest -m integration
-
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v4
-
-    - name: Build Docker image
-      run: |
-        docker build -t ${{ env.GCP_DOCKER_REPO }}/${{ env.SERVICE_NAME }}:${{ github.sha }} .
 
     - name: Configure Docker auth for GCP and push latest image to GCP repo
       run: |   

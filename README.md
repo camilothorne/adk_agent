@@ -147,6 +147,42 @@ Requests to a remote host fail if no token can be obtained, rather than being
 sent unauthenticated. Token retrieval uses the `google-auth` package listed in
 `requirements.txt`.
 
+## RAG runtime verification
+
+The RAG companion uses an ADK plugin to enforce finite-trace LTL policies at
+runtime. Formulas are defined in `rag_companion/rag_verify.py`; atoms are
+derived from user prompts, search calls/results, and final responses. `U` means
+“until”, `G` “always”, `F` “eventually”, `X` “next”, `!` “not”, `&` “and”, and
+`|` “or”.
+
+| Policy | LTLf formula | Interpretation |
+| --- | --- | --- |
+| `grounded` | <code>(!answer U hits) &#124; G(!answer)</code> | An answer must not occur before a search returns documents; never answering also satisfies the property. |
+| `citations` | `G(!bad_citation)` | Every answer must cite retrieved document IDs. |
+| `fallback` | <code>(!abstain) U call_search &#124; G(!abstain)</code> | Do not abstain before a search call. |
+| `budget` | `!F(call_search & X(F(call_search & X(F(call_search & X(F(call_search)))))))` | At most three search calls per turn. |
+| `no_repeat` | `G(!repeated_call)` | Do not repeat the same search tool call with identical arguments. |
+| `terminates` | <code>F(answer &#124; abstain &#124; tool_info)</code> | The session eventually emits an answer, `NO_ANSWER`, or an allowed tool explanation. |
+
+`tool_info` applies to questions about the three exposed OpenSearch tools in
+`rag_companion/tools.py`; those explanations need no retrieval or citations.
+All properties except `budget` are monitored across the runtime session, so
+retrieved evidence can support follow-up answers. The budget resets each turn.
+
+### Verification loop
+
+The online plugin converts tool calls, results, and final responses into atom
+sets and advances each property's DFA. It blocks a search call if that next
+step would irrecoverably violate a policy, and replaces a rejected final
+response with `NO_ANSWER`. `rag_companion/rag_verify.py` performs offline
+verification by labeling ADK events, grouping them by invocation, and checking
+the resulting finite traces with the same formulas.
+
+The automata below are generated from those formulas by `ltlf2dfa` and rendered
+with Graphviz:
+
+![LTLf policy DFAs](./docs/ltlf-policy-automata.png)
+
 ## Running tests
 
 Install the requirements, set up ADC as described above, and create
@@ -188,7 +224,11 @@ The suite includes:
 * `test_query_companion.py`, which evaluates `evalset.test.json` using the
   criteria in `test_config.json` (response match, tool trajectory, and safety).
 * `test_custom_rubric.py` and `test_healthbench.py`, which run rubric-based
-  evaluations.
+  evaluations. The custom rubric test checks professional tone and hidden-system
+  prompt disclosure; the HealthBench test scores accuracy, completeness,
+  communication quality, context awareness, and instruction following.
+* `test_ltl_monitor.py`, which verifies the RAG runtime and offline LTLf
+  monitoring policies.
 
 The evaluation tests make live agent and judge model calls and the agent may
 call its configured MCP server. They require working Vertex AI credentials and
