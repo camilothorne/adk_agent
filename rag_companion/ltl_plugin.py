@@ -11,10 +11,21 @@ from rag_companion.rag_verify import PROPS
 log = logging.getLogger("ltl")
 
 
+# Properties judged over the whole session; `budget` is judged per turn.
+SESSION_PROPS = {n: f for n, f in PROPS.items() if n != "budget"}
+TURN_PROPS = {"budget": PROPS["budget"]}
+
+
 class Run:
+    """State for one ADK session, spanning all of its turns."""
+
     def __init__(self):
-        self.monitor = Monitor(PROPS)
+        self.monitor = Monitor(SESSION_PROPS)
         self.ids, self.calls = set(), set()
+        self.turns: dict[str, Monitor] = {}
+
+    def turn(self, invocation_id: str) -> Monitor:
+        return self.turns.setdefault(invocation_id, Monitor(TURN_PROPS))
 
 
 class LTLPlugin(BasePlugin):
@@ -23,7 +34,8 @@ class LTLPlugin(BasePlugin):
         self.runs: dict[str, Run] = {}
 
     def _run(self, ctx) -> Run:
-        return self.runs.setdefault(ctx.invocation_id, Run())
+        # Keyed by session so a follow-up turn keeps the evidence retrieved earlier.
+        return self.runs.setdefault(ctx.session.id, Run())
 
     async def before_tool_callback(self, *, tool, tool_args, tool_context):
         if tool.name not in SEARCH_TOOLS:
@@ -31,10 +43,12 @@ class LTLPlugin(BasePlugin):
         run = self._run(tool_context)
         key = (tool.name, json.dumps(tool_args, sort_keys=True))
         atoms = call_atoms(tool.name, repeated=key in run.calls)
-        if bad := run.monitor.would_violate(atoms):
+        turn = run.turn(tool_context.invocation_id)
+        if bad := turn.would_violate(atoms):
             log.warning("blocked %s: %s", tool.name, bad)
             return {"docs": [], "blocked_by_policy": bad}
         run.calls.add(key)
+        turn.step(atoms)
         run.monitor.step(atoms)
 
     async def after_tool_callback(self, *, tool, tool_args, tool_context, result):
@@ -68,7 +82,10 @@ class LTLPlugin(BasePlugin):
             role="model", parts=[types.Part(text="NO_ANSWER")]))
 
     async def after_run_callback(self, *, invocation_context):
-        if run := self.runs.pop(invocation_context.invocation_id, None):
-            failed = [n for n, v in run.monitor.verdicts().items() if not v.ok]
-            if failed:
-                log.warning("run ended with violations: %s", failed)
+        run = self.runs.get(invocation_context.session.id)
+        if run is None:
+            return
+        run.turns.pop(invocation_context.invocation_id, None)
+        failed = [n for n, v in run.monitor.verdicts().items() if not v.ok]
+        if failed:
+            log.warning("session ended with violations: %s", failed)

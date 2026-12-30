@@ -33,6 +33,12 @@ def _text_event(text, inv="inv-1"):
                  content=types.Content(role="model", parts=[types.Part(text=text)]))
 
 
+def _model_response(text):
+    response = MagicMock(partial=False)
+    response.content = types.Content(role="model", parts=[types.Part(text=text)])
+    return response
+
+
 @pytest.mark.unit
 @pytest.mark.parametrize("text, expected", [
     ("see [ID: 9869602]", {"9869602"}),
@@ -122,8 +128,8 @@ def _tool(name):
     return SimpleNamespace(name=name)
 
 
-def _ctx(inv="inv-1"):
-    return SimpleNamespace(invocation_id=inv)
+def _ctx(inv="inv-1", session_id="sess-1"):
+    return SimpleNamespace(invocation_id=inv, session=SimpleNamespace(id=session_id))
 
 
 def _run(coro):
@@ -167,3 +173,50 @@ def test_plugin_keeps_cited_answer():
     response = MagicMock(partial=False)
     response.content = types.Content(role="model", parts=[types.Part(text="Claim [ID: 1].")])
     assert _run(plugin.after_model_callback(callback_context=ctx, llm_response=response)) is None
+
+
+@pytest.mark.unit
+def test_plugin_accepts_follow_up_citing_earlier_turn_hits():
+    plugin = LTLPlugin()
+    session = SimpleNamespace(id="s")
+    turn1 = SimpleNamespace(invocation_id="t1", session=session)
+    turn2 = SimpleNamespace(invocation_id="t2", session=session)
+    _run(plugin.after_tool_callback(
+        tool=_tool(BM25), tool_args={}, tool_context=turn1,
+        result=[{"id": "1", "score": 1.0, "abstract": "x"}]))
+    _run(plugin.after_model_callback(
+        callback_context=turn1,
+        llm_response=_model_response("Claim [ID: 1].")))
+    follow_up = _model_response("Explain: see [ID: 1].")
+    assert _run(plugin.after_model_callback(
+        callback_context=turn2, llm_response=follow_up)) is None
+
+
+@pytest.mark.unit
+def test_budget_resets_each_turn_within_a_session():
+    plugin = LTLPlugin()
+    session = SimpleNamespace(id="s")
+    tool = _tool(BM25)
+    for i in range(3):
+        turn = SimpleNamespace(invocation_id="t1", session=session)
+        assert _run(plugin.before_tool_callback(
+            tool=tool, tool_args={"query": f"a{i}"}, tool_context=turn)) is None
+    turn1_fourth = _run(plugin.before_tool_callback(
+        tool=tool, tool_args={"query": "a3"},
+        tool_context=SimpleNamespace(invocation_id="t1", session=session)))
+    assert turn1_fourth == {"docs": [], "blocked_by_policy": ["budget"]}
+
+    turn2 = SimpleNamespace(invocation_id="t2", session=session)
+    assert _run(plugin.before_tool_callback(
+        tool=tool, tool_args={"query": "b0"}, tool_context=turn2)) is None
+
+
+@pytest.mark.unit
+def test_turn_budget_state_is_discarded_after_the_turn():
+    plugin = LTLPlugin()
+    session = SimpleNamespace(id="s")
+    turn = SimpleNamespace(invocation_id="t1", session=session)
+    _run(plugin.before_tool_callback(
+        tool=_tool(BM25), tool_args={"q": "a"}, tool_context=turn))
+    _run(plugin.after_run_callback(invocation_context=turn))
+    assert plugin.runs["s"].turns == {}
